@@ -1,0 +1,407 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+
+<title>CHALLENGE 225</title>
+
+<style>
+:root {
+  --bg:#090d18;
+  --panel:#121a2b;
+  --gold:#f4b942;
+  --muted:#aab4c8;
+  --green:#35d39a;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:radial-gradient(circle at top,#1a2943,var(--bg) 55%);
+  color:#f5f7fb;
+  font-family:system-ui,Arial,sans-serif;
+  min-height:100vh;
+}
+
+main {
+  max-width:680px;
+  margin:auto;
+  padding:22px 18px 36px;
+}
+
+.top {
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:2px;
+}
+
+.logo {
+  font-weight:900;
+  font-size:30px;
+  margin:30px 0 4px;
+}
+
+.logo span { color:var(--gold); }
+
+.sub { color:var(--muted); }
+
+.card {
+  background:linear-gradient(145deg,#18243a,#101827);
+  border:1px solid #29364d;
+  border-radius:22px;
+  padding:22px;
+  box-shadow:0 18px 45px #0005;
+}
+
+.tag {
+  color:var(--gold);
+  font-size:12px;
+  letter-spacing:1.5px;
+  font-weight:800;
+}
+
+.big {
+  font-size:25px;
+  font-weight:800;
+  line-height:1.2;
+  margin:12px 0;
+}
+
+p { line-height:1.5; color:#d5dbea; }
+
+.btn {
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:16px;
+  margin-top:12px;
+  background:var(--gold);
+  color:#161a22;
+  font-weight:900;
+  font-size:16px;
+}
+
+.answer {
+  display:block;
+  width:100%;
+  text-align:left;
+  background:#202d43;
+  color:#f5f7fb;
+  border:1px solid #34435c;
+  padding:15px;
+  border-radius:13px;
+  margin:10px 0;
+  font-size:15px;
+}
+
+.answer.correct {
+  border-color:var(--green);
+  background:#12372f;
+}
+
+.answer.wrong {
+  border-color:#ff7777;
+  background:#3c2029;
+}
+
+.row {
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:13px;
+  margin:15px 0 8px;
+}
+
+.bar {
+  height:7px;
+  background:#29364d;
+  border-radius:9px;
+  overflow:hidden;
+}
+
+.fill {
+  height:100%;
+  background:var(--gold);
+}
+
+#feedback {
+  padding:12px;
+  background:#0b1321;
+  border-radius:12px;
+  margin-top:12px;
+  display:none;
+}
+
+.muted {
+  color:var(--muted);
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<div class="top">
+  <b>DISCOVER AFRICA</b>
+  <span>PASSEPORT • CI</span>
+</div>
+
+<div class="logo">
+  CHALLENGE <span>225</span>
+</div>
+
+<p class="sub">
+  Explore la Côte d’Ivoire. Découvre l’Afrique.
+</p>
+
+<div id="screen" class="card">
+
+  <div class="tag">MISSION 01 • CÔTE D’IVOIRE</div>
+
+  <div class="big">
+    Prêt à tester tes connaissances ?
+  </div>
+
+  <p>
+    8 questions, 15 secondes par question.
+    Chaque bonne réponse vaut 100 points.
+    Obtiens au moins 5 bonnes réponses pour débloquer le Ghana.
+  </p>
+
+  <p class="muted">
+    Meilleur score : <b id="best">0</b> points
+  </p>
+
+  <button class="btn" onclick="start()">
+    COMMENCER
+  </button>
+
+</div>
+</main>
+
+<script>
+
+const qs = [
+
+{
+q:"Quelle ville est la capitale politique et administrative de la Côte d’Ivoire ?",
+a:["Abidjan","Bouaké","Yamoussoukro","San-Pédro"],
+c:2,
+e:"Yamoussoukro est la capitale politique et administrative. Abidjan demeure le principal centre économique."
+},
+
+{
+q:"À quelle date la Côte d’Ivoire a-t-elle accédé à l’indépendance ?",
+a:["7 août 1960","1er janvier 1961","6 août 1959","7 décembre 1960"],
+c:0,
+e:"La Côte d’Ivoire a proclamé son indépendance le 7 août 1960."
+},
+
+{
+q:"Quel ingrédient est à la base de l’attiéké ?",
+a:["Igname","Manioc","Maïs","Riz"],
+c:1,
+e:"L’attiéké est une semoule obtenue à partir de manioc fermenté."
+},
+
+{
+q:"À quelle communauté culturelle associe-t-on principalement la danse Zaouli ?",
+a:["Sénoufo","Akan","Gouro","Krou"],
+c:2,
+e:"Le Zaouli est une tradition culturelle associée aux communautés gouro."
+},
+
+{
+q:"Quel pays partage la frontière orientale de la Côte d’Ivoire ?",
+a:["Liberia","Ghana","Guinée","Mali"],
+c:1,
+e:"Le Ghana se trouve à l’est de la Côte d’Ivoire."
+},
+
+{
+q:"Quelle monnaie est utilisée en Côte d’Ivoire ?",
+a:["Cedi","Naira","Franc CFA (XOF)","Dalasi"],
+c:2,
+e:"La Côte d’Ivoire utilise le franc CFA de l’Union économique et monétaire ouest-africaine."
+},
+
+{
+q:"Quelle est la langue officielle de la Côte d’Ivoire ?",
+a:["Baoulé","Dioula","Français","Anglais"],
+c:2,
+e:"Le français est la langue officielle. De nombreuses langues nationales sont également parlées."
+},
+
+{
+q:"Quelle ville est le principal centre économique ivoirien ?",
+a:["Abidjan","Daloa","Korhogo","Man"],
+c:0,
+e:"Abidjan est le principal pôle économique ivoirien."
+}
+
+];
+
+let i=0;
+let score=0;
+let locked=false;
+let timer=null;
+let left=15;
+
+const $ = id => document.getElementById(id);
+
+function best() {
+  return Number(localStorage.getItem("c225best") || 0);
+}
+
+$("best").textContent = best();
+
+function start() {
+  i=0;
+  score=0;
+  render();
+}
+
+function render() {
+
+  locked=false;
+  left=15;
+
+  const q=qs[i];
+
+  $("screen").innerHTML=`
+    <div class="row">
+      <span>QUESTION ${i+1}/8</span>
+      <span>⏱ <b id="time">15</b>s</span>
+    </div>
+
+    <div class="bar">
+      <div class="fill" style="width:${i/8*100}%"></div>
+    </div>
+
+    <div class="tag" style="margin-top:22px">
+      CÔTE D’IVOIRE • 100 POINTS
+    </div>
+
+    <div class="big">${q.q}</div>
+
+    <div id="answers"></div>
+
+    <div id="feedback"></div>
+  `;
+
+  q.a.forEach((a,n) => {
+
+    let b=document.createElement("button");
+
+    b.className="answer";
+
+    b.textContent=String.fromCharCode(65+n)+". "+a;
+
+    b.onclick=()=>choose(n);
+
+    $("answers").appendChild(b);
+
+  });
+
+  timer=setInterval(()=>{
+
+    left--;
+
+    $("time").textContent=left;
+
+    if(left<=0) choose(-1);
+
+  },1000);
+
+}
+
+function choose(n) {
+
+  if(locked) return;
+
+  locked=true;
+
+  clearInterval(timer);
+
+  const q=qs[i];
+
+  const bs=[...document.querySelectorAll(".answer")];
+
+  bs[q.c].classList.add("correct");
+
+  if(n===q.c) score+=100;
+  else if(n>=0) bs[n].classList.add("wrong");
+
+  $("feedback").style.display="block";
+
+  $("feedback").innerHTML=`
+    <b>${n===q.c ? "Bonne réponse !" : "Réponse incorrecte."}</b>
+    <p>${q.e}</p>
+    <button class="btn" onclick="next()">
+      ${i===7 ? "VOIR MON RÉSULTAT" : "CONTINUER"}
+    </button>
+  `;
+
+}
+
+function next() {
+
+  i++;
+
+  if(i<qs.length) render();
+  else result();
+
+}
+
+function result() {
+
+  const correct=score/100;
+
+  const unlocked=correct>=5;
+
+  if(score>best()) {
+    localStorage.setItem("c225best",score);
+  }
+
+  $("screen").innerHTML=`
+
+    <div class="tag">PASSEPORT • RÉSULTAT</div>
+
+    <div class="big">
+      ${unlocked ? "Le Ghana est débloqué !" : "Mission terminée"}
+    </div>
+
+    <div style="font-size:42px;font-weight:900;color:var(--gold)">
+      ${score}/800
+    </div>
+
+    <p>${correct} bonne(s) réponse(s) sur 8.</p>
+
+    <p>
+      ${unlocked
+      ? "Destination suivante : Ghana 🇬🇭."
+      : "Il te faut au moins 5 bonnes réponses pour débloquer le Ghana. Réessaie !"}
+    </p>
+
+    <p class="muted">
+      Meilleur score : ${best()} points
+    </p>
+
+    <button class="btn" onclick="start()">
+      REJOUER
+    </button>
+
+  `;
+
+}
+
+</script>
+</body>
+</html>
