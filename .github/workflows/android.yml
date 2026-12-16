@@ -13,10 +13,11 @@ permissions:
 
 jobs:
   build:
+    name: Compile CHALLENGE 225
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -30,7 +31,7 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
+      - name: Build Android APK
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
