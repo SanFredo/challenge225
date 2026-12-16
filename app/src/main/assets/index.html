@@ -8,6 +8,9 @@
 
 <title>CHALLENGE 225</title>
 
+<!-- SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
+
 <style>
 :root {
   --bg:#090d18;
@@ -142,6 +145,72 @@ p { line-height:1.5; color:#d5dbea; }
   color:var(--muted);
   font-size:13px;
 }
+
+/* ESPACE UTILISATEUR */
+
+.auth-card {
+  background:linear-gradient(145deg,#18243a,#101827);
+  border:1px solid #29364d;
+  border-radius:20px;
+  padding:20px;
+  margin:22px 0;
+  box-shadow:0 12px 30px #0004;
+}
+
+.auth-card h2 {
+  margin-top:0;
+  color:var(--gold);
+}
+
+.auth-input {
+  display:block;
+  width:100%;
+  padding:15px;
+  margin:12px 0;
+  border-radius:12px;
+  border:1px solid #34435c;
+  background:#0b1321;
+  color:white;
+  font-size:15px;
+  outline:none;
+}
+
+.auth-input:focus {
+  border-color:var(--gold);
+}
+
+.auth-secondary {
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border-radius:12px;
+  border:1px solid #34435c;
+  background:#202d43;
+  color:white;
+  font-weight:bold;
+}
+
+.auth-status {
+  font-size:13px;
+  color:var(--green);
+  margin-top:12px;
+  overflow-wrap:anywhere;
+}
+
+.auth-message {
+  font-size:13px;
+  color:var(--gold);
+  overflow-wrap:anywhere;
+}
+
+.auth-card button {
+  cursor:pointer;
+}
+
+button:disabled {
+  opacity:0.6;
+  cursor:not-allowed;
+}
 </style>
 </head>
 
@@ -160,6 +229,59 @@ p { line-height:1.5; color:#d5dbea; }
 <p class="sub">
   Explore la Côte d’Ivoire. Découvre l’Afrique.
 </p>
+
+<!-- ESPACE UTILISATEUR -->
+<!-- ESPACE UTILISATEUR -->
+<div class="auth-card">
+
+  <h2>Mon compte</h2>
+
+  <p class="muted">
+    Connecte-toi pour préparer la sauvegarde de ta progression.
+  </p>
+
+  <input
+    class="auth-input"
+    type="email"
+    id="auth-email"
+    placeholder="Adresse e-mail"
+    autocomplete="email"
+  >
+
+  <input
+    class="auth-input"
+    type="password"
+    id="auth-password"
+    placeholder="Mot de passe (6 caractères minimum)"
+    autocomplete="current-password"
+  >
+
+  <button class="btn" onclick="registerUser()">
+    CRÉER UN COMPTE
+  </button>
+
+  <button class="auth-secondary" onclick="loginUser()">
+    SE CONNECTER
+  </button>
+
+  <button
+    class="auth-secondary"
+    onclick="logoutUser()"
+    id="logout-button"
+    style="display:none"
+  >
+    SE DÉCONNECTER
+  </button>
+
+  <p id="auth-status" class="auth-status">
+    Mode invité
+  </p>
+
+  <p id="auth-message" class="auth-message"></p>
+
+</div>
+
+<!-- JEU -->
 
 <div id="screen" class="card">
 
@@ -184,9 +306,264 @@ p { line-height:1.5; color:#d5dbea; }
   </button>
 
 </div>
+
 </main>
 
 <script>
+
+// ==========================================
+// CONFIGURATION SUPABASE
+// ==========================================
+
+const SUPABASE_URL =
+  "https://nvjsovfofomjjjxubamf.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "COLLE_TA_CLE_SB_PUBLISHABLE_ICI";
+
+let supabaseClient = null;
+let currentUser = null;
+
+// ==========================================
+// INITIALISATION SUPABASE
+// ==========================================
+
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authStatus = document.getElementById("auth-status");
+const authMessage = document.getElementById("auth-message");
+const logoutButton = document.getElementById("logout-button");
+const registerButton = document.getElementById("register-button");
+const loginButton = document.getElementById("login-button");
+
+function authInfo(message) {
+  authMessage.textContent = message;
+}
+
+function updateAuthInterface(user) {
+  currentUser = user || null;
+
+  if (user) {
+    authStatus.textContent = "Connecté : " + user.email;
+    logoutButton.style.display = "block";
+    registerButton.style.display = "none";
+    loginButton.style.display = "none";
+  } else {
+    authStatus.textContent = "Mode invité";
+    logoutButton.style.display = "none";
+    registerButton.style.display = "block";
+    loginButton.style.display = "block";
+  }
+}
+
+function setAuthLoading(loading) {
+  registerButton.disabled = loading;
+  loginButton.disabled = loading;
+  logoutButton.disabled = loading;
+}
+
+// Vérifier la disponibilité du SDK et initialiser le client.
+
+if (
+  window.supabase &&
+  window.supabase.createClient &&
+  SUPABASE_PUBLISHABLE_KEY !== "sb_publishable_clbTFqdL30km8akdhl5sGw_AajurClT"
+) {
+
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+} else {
+  authInfo(
+    "Connexion indisponible. Vérifie le SDK et la clé Supabase."
+  );
+}
+
+// ==========================================
+// INSCRIPTION
+// ==========================================
+
+async function registerUser() {
+
+  if (!supabaseClient) {
+    authInfo("Supabase n'est pas configuré.");
+    return;
+  }
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if (!email || !password) {
+    authInfo("Renseigne ton adresse e-mail et ton mot de passe.");
+    return;
+  }
+
+  if (password.length < 6) {
+    authInfo("Le mot de passe doit contenir au moins 6 caractères.");
+    return;
+  }
+
+  setAuthLoading(true);
+  authInfo("Création du compte en cours...");
+
+  try {
+
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: email,
+      password: password
+    });
+
+    if (error) throw error;
+
+    if (data.session && data.user) {
+
+      updateAuthInterface(data.user);
+      authInfo("Compte créé avec succès !");
+
+    } else {
+
+      authInfo(
+        "Compte créé. Vérifie ta boîte e-mail pour confirmer ton adresse."
+      );
+
+    }
+
+  } catch (error) {
+
+    authInfo("Erreur : " + error.message);
+
+  } finally {
+
+    setAuthLoading(false);
+
+  }
+}
+
+// ==========================================
+// CONNEXION
+// ==========================================
+
+async function loginUser() {
+
+  if (!supabaseClient) {
+    authInfo("Supabase n'est pas configuré.");
+    return;
+  }
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if (!email || !password) {
+    authInfo("Renseigne ton adresse e-mail et ton mot de passe.");
+    return;
+  }
+
+  setAuthLoading(true);
+  authInfo("Connexion en cours...");
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+    if (error) throw error;
+
+    updateAuthInterface(data.user);
+    authInfo("Connexion réussie !");
+
+  } catch (error) {
+
+    authInfo("Erreur : " + error.message);
+
+  } finally {
+
+    setAuthLoading(false);
+
+  }
+}
+
+// ==========================================
+// DECONNEXION
+// ==========================================
+
+async function logoutUser() {
+
+  if (!supabaseClient) return;
+
+  setAuthLoading(true);
+  authInfo("Déconnexion en cours...");
+
+  try {
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) throw error;
+
+    updateAuthInterface(null);
+    authInfo("Déconnexion réussie.");
+
+  } catch (error) {
+
+    authInfo("Erreur : " + error.message);
+
+  } finally {
+
+    setAuthLoading(false);
+
+  }
+}
+
+// ==========================================
+// RESTAURATION DE SESSION
+// ==========================================
+
+async function restoreSession() {
+
+  if (!supabaseClient) return;
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    updateAuthInterface(data.session?.user || null);
+
+  } catch (error) {
+
+    authInfo("Impossible de récupérer la session.");
+    console.error(error);
+
+  }
+}
+
+// ==========================================
+// SURVEILLANCE DE LA SESSION
+// ==========================================
+
+if (supabaseClient) {
+
+  supabaseClient.auth.onAuthStateChange(
+    (event, session) => {
+
+      updateAuthInterface(session?.user || null);
+
+    }
+  );
+
+  restoreSession();
+
+}
+
+// ==========================================
+// QUESTIONS DU JEU
+// ==========================================
 
 const qs = [
 
@@ -248,13 +625,21 @@ e:"Abidjan est le principal pôle économique ivoirien."
 
 ];
 
-let i=0;
-let score=0;
-let locked=false;
-let timer=null;
-let left=15;
+// ==========================================
+// VARIABLES DU JEU
+// ==========================================
+
+let i = 0;
+let score = 0;
+let locked = false;
+let timer = null;
+let left = 15;
 
 const $ = id => document.getElementById(id);
+
+// ==========================================
+// MEILLEUR SCORE LOCAL
+// ==========================================
 
 function best() {
   return Number(localStorage.getItem("c225best") || 0);
@@ -262,20 +647,34 @@ function best() {
 
 $("best").textContent = best();
 
+// ==========================================
+// DEMARRER UNE PARTIE
+// ==========================================
+
 function start() {
-  i=0;
-  score=0;
+
+  i = 0;
+  score = 0;
+
+  if (timer) clearInterval(timer);
+
   render();
+
 }
+
+// ==========================================
+// AFFICHER UNE QUESTION
+// ==========================================
 
 function render() {
 
-  locked=false;
-  left=15;
+  locked = false;
+  left = 15;
 
-  const q=qs[i];
+  const q = qs[i];
 
-  $("screen").innerHTML=`
+  $("screen").innerHTML = `
+
     <div class="row">
       <span>QUESTION ${i+1}/8</span>
       <span>⏱ <b id="time">15</b>s</span>
@@ -294,83 +693,112 @@ function render() {
     <div id="answers"></div>
 
     <div id="feedback"></div>
+
   `;
 
   q.a.forEach((a,n) => {
 
-    let b=document.createElement("button");
+    let b = document.createElement("button");
 
-    b.className="answer";
+    b.className = "answer";
 
-    b.textContent=String.fromCharCode(65+n)+". "+a;
+    b.textContent = String.fromCharCode(65+n) + ". " + a;
 
-    b.onclick=()=>choose(n);
+    b.onclick = () => choose(n);
 
     $("answers").appendChild(b);
 
   });
 
-  timer=setInterval(()=>{
+  timer = setInterval(() => {
 
     left--;
 
-    $("time").textContent=left;
+    const timeElement = $("time");
 
-    if(left<=0) choose(-1);
+    if (timeElement) {
+      timeElement.textContent = left;
+    }
+
+    if (left <= 0) {
+      choose(-1);
+    }
 
   },1000);
 
 }
 
+// ==========================================
+// VERIFIER UNE REPONSE
+// ==========================================
+
 function choose(n) {
 
-  if(locked) return;
+  if (locked) return;
 
-  locked=true;
+  locked = true;
 
   clearInterval(timer);
 
-  const q=qs[i];
+  const q = qs[i];
 
-  const bs=[...document.querySelectorAll(".answer")];
+  const bs = [...document.querySelectorAll(".answer")];
 
   bs[q.c].classList.add("correct");
 
-  if(n===q.c) score+=100;
-  else if(n>=0) bs[n].classList.add("wrong");
+  if (n === q.c) {
+    score += 100;
+  } else if (n >= 0) {
+    bs[n].classList.add("wrong");
+  }
 
-  $("feedback").style.display="block";
+  $("feedback").style.display = "block";
 
-  $("feedback").innerHTML=`
+  $("feedback").innerHTML = `
+
     <b>${n===q.c ? "Bonne réponse !" : "Réponse incorrecte."}</b>
+
     <p>${q.e}</p>
+
     <button class="btn" onclick="next()">
       ${i===7 ? "VOIR MON RÉSULTAT" : "CONTINUER"}
     </button>
+
   `;
 
 }
+
+// ==========================================
+// QUESTION SUIVANTE
+// ==========================================
 
 function next() {
 
   i++;
 
-  if(i<qs.length) render();
-  else result();
+  if (i < qs.length) {
+    render();
+  } else {
+    result();
+  }
 
 }
 
+// ==========================================
+// RESULTAT DE LA PARTIE
+// ==========================================
+
 function result() {
 
-  const correct=score/100;
+  const correct = score / 100;
 
-  const unlocked=correct>=5;
+  const unlocked = correct >= 5;
 
-  if(score>best()) {
+  if (score > best()) {
     localStorage.setItem("c225best",score);
   }
 
-  $("screen").innerHTML=`
+  $("screen").innerHTML = `
 
     <div class="tag">PASSEPORT • RÉSULTAT</div>
 
@@ -385,9 +813,11 @@ function result() {
     <p>${correct} bonne(s) réponse(s) sur 8.</p>
 
     <p>
-      ${unlocked
-      ? "Destination suivante : Ghana 🇬🇭."
-      : "Il te faut au moins 5 bonnes réponses pour débloquer le Ghana. Réessaie !"}
+      ${
+        unlocked
+        ? "Destination suivante : Ghana 🇬🇭."
+        : "Il te faut au moins 5 bonnes réponses pour débloquer le Ghana. Réessaie !"
+      }
     </p>
 
     <p class="muted">
